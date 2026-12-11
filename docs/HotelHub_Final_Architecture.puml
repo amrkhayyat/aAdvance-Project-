@@ -1,0 +1,160 @@
+@startuml HotelHub_Final_Architecture
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "model" {
+  class Booking
+  class BookingBuilder
+  class Guest
+  class Room
+  class Money
+  class DateRange
+  class HousekeepingTask
+  enum MembershipLevel
+  enum RoomStatus
+}
+
+package "service" {
+  class BookingService
+  class HousekeepingService
+  class ReportService
+  class TextReportExporter
+}
+
+package "repository" {
+  interface BookingRepository
+  interface RoomRepository
+  interface TaskRepository
+  interface RefundRepository
+  class InMemoryBookingRepository
+  class InMemoryRoomRepository
+  class InMemoryTaskRepository
+  class InMemoryRefundRepository
+}
+
+package "notification" {
+  class BookingEventPublisher
+  class BookingEvent
+  enum BookingEventType
+  interface BookingListener
+  class EmailListener
+  class SmsListener
+  class AuditListener
+  class HousekeepingListener
+  interface CheckoutTaskHandler
+  interface EmailSender
+  interface SmsSender
+  interface AuditLog
+}
+
+package "payment" {
+  class PaymentService
+  interface PaymentGateway
+  class PayFastAdapter
+  class GlobalPayAdapter
+  class PaymentRecord
+  class PaymentResult
+}
+
+package "pricing" {
+  interface PriceCalculator
+  abstract class PriceDecorator
+  class BasePriceCalculator
+  class ExtraBedDecorator
+  class AirportPickupDecorator
+  class LateCheckoutDecorator
+  interface PricingStrategy
+  class PricingPolicyManager
+  class StandardPricingStrategy
+  class RamadanPricingStrategy
+  class PricingService
+}
+
+package "refund" {
+  class RefundService
+  interface RefundStrategy
+  class StandardRefundStrategy
+  class GoldRefundStrategy
+}
+
+package "housekeeping" {
+  class HousekeepingStaff
+}
+
+package "command" {
+  interface Command
+  class CommandHistory
+  class CreateBookingCommand
+  class CheckInCommand
+  class CheckOutCommand
+  class CancelBookingCommand
+  interface BookingCommandGateway
+}
+
+BookingService --> BookingRepository
+BookingService --> RoomRepository
+BookingService --> PricingService
+BookingService --> PaymentService
+BookingService --> RefundService
+BookingService --> BookingEventPublisher
+BookingService --> HousekeepingService
+BookingService ..|> BookingCommandGateway
+
+HousekeepingService ..|> CheckoutTaskHandler
+HousekeepingService --> TaskRepository
+HousekeepingService --> RoomRepository
+HousekeepingService --> HousekeepingStaff
+HousekeepingService --> HousekeepingTask
+
+BookingEventPublisher o--> BookingListener
+BookingEventPublisher --> BookingEvent
+EmailListener ..|> BookingListener
+SmsListener ..|> BookingListener
+AuditListener ..|> BookingListener
+HousekeepingListener ..|> BookingListener
+HousekeepingListener --> CheckoutTaskHandler
+EmailListener --> EmailSender
+SmsListener --> SmsSender
+AuditListener --> AuditLog
+
+PaymentService --> PaymentGateway
+PayFastAdapter ..|> PaymentGateway
+GlobalPayAdapter ..|> PaymentGateway
+
+PricingService --> PriceCalculator
+PricingService --> PricingPolicyManager
+PricingPolicyManager --> PricingStrategy
+StandardPricingStrategy ..|> PricingStrategy
+RamadanPricingStrategy ..|> PricingStrategy
+BasePriceCalculator ..|> PriceCalculator
+PriceDecorator ..|> PriceCalculator
+PriceDecorator o--> PriceCalculator
+ExtraBedDecorator --|> PriceDecorator
+AirportPickupDecorator --|> PriceDecorator
+LateCheckoutDecorator --|> PriceDecorator
+
+RefundService --> RefundStrategy
+StandardRefundStrategy ..|> RefundStrategy
+GoldRefundStrategy ..|> RefundStrategy
+
+CreateBookingCommand ..|> Command
+CheckInCommand ..|> Command
+CheckOutCommand ..|> Command
+CancelBookingCommand ..|> Command
+CommandHistory o--> Command
+CreateBookingCommand --> BookingCommandGateway
+
+BookingBuilder ..> Booking
+Booking --> Guest
+Booking --> Room
+Booking --> Money
+Booking --> DateRange
+Booking --> MembershipLevel
+HousekeepingTask --> Room
+InMemoryBookingRepository ..|> BookingRepository
+InMemoryRoomRepository ..|> RoomRepository
+InMemoryTaskRepository ..|> TaskRepository
+InMemoryRefundRepository ..|> RefundRepository
+
+@enduml
