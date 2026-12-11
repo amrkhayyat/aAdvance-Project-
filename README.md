@@ -4,13 +4,6 @@
 - Java 21 or newer
 - Eclipse IDE (Java Development Tools)
 
-## Open in Eclipse
-1. Extract the ZIP archive.
-2. In Eclipse, choose **File → Import → Existing Projects into Workspace**.
-3. Select the extracted `HotelHub` folder.
-4. Confirm the project uses an installed JDK compatible with the project's compiler settings.
-5. Let Eclipse rebuild the project.
-
 ## Run the application
 Run `src/ui/Main.java` as a Java Application.
 
