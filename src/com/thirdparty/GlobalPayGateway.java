@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 public class GlobalPayGateway {
 
     public static class GlobalPayException extends Exception {
+        private static final long serialVersionUID = 1L;
         public GlobalPayException(String msg) { super(msg); }
     }
 

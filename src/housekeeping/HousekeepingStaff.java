@@ -43,7 +43,7 @@ public class HousekeepingStaff {
             return true;
         }
 
-        if (!(obj instanceof HousekeepingStaff)) {
+        if (obj == null || obj.getClass() != HousekeepingStaff.class) {
             return false;
         }
 

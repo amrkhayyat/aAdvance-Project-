@@ -32,6 +32,9 @@ import repository.InMemoryBookingRepository;
 import repository.InMemoryRefundRepository;
 import repository.InMemoryRoomRepository;
 import repository.InMemoryTaskRepository;
+import room.DoubleRoomCreator;
+import room.SingleRoomCreator;
+import room.SuiteRoomCreator;
 import housekeeping.HousekeepingStaff;
 import service.BookingService;
 import service.HousekeepingService;
@@ -79,10 +82,12 @@ public final class Main {
         InMemoryRefundRepository refundRepository = new InMemoryRefundRepository();
         InMemoryTaskRepository taskRepository = new InMemoryTaskRepository();
 
-        roomRepository.save(new SingleRoom(101, RoomStatus.AVAILABLE));
-        roomRepository.save(new DoubleRoom(201, RoomStatus.AVAILABLE));
-        roomRepository.save(new SuiteRoom(301, RoomStatus.AVAILABLE));
-        roomRepository.save(new SuiteRoom(302, RoomStatus.MAINTENANCE));
+        // Factory Method keeps room construction behind creator abstractions.
+        roomRepository.save(new SingleRoomCreator().create(101, RoomStatus.AVAILABLE));
+        roomRepository.save(new DoubleRoomCreator().create(201, RoomStatus.AVAILABLE));
+        SuiteRoomCreator suiteCreator = new SuiteRoomCreator();
+        roomRepository.save(suiteCreator.create(301, RoomStatus.AVAILABLE));
+        roomRepository.save(suiteCreator.create(302, RoomStatus.MAINTENANCE));
 
         HousekeepingService housekeeping = new HousekeepingService(taskRepository, roomRepository);
         housekeeping.addStaff(new HousekeepingStaff("HK-01", "Housekeeping Staff 1"));
@@ -104,9 +109,9 @@ public final class Main {
         PayFastAdapter payFast = new PayFastAdapter(new PayFastClient(), "HOTELHUB-MERCHANT");
         GlobalPayAdapter globalPay = new GlobalPayAdapter(new GlobalPayGateway(), "HOTELHUB-API-TOKEN");
         PaymentService payments = new PaymentService(payFast);
-        payments.registerProvider(PayFastAdapter.KEY, payFast);
-        payments.registerProvider(GlobalPayAdapter.KEY, globalPay);
-        payments.selectProvider(PayFastAdapter.KEY);
+        payments.registerProvider(payFast.providerKey(), payFast);
+        payments.registerProvider(globalPay.providerKey(), globalPay);
+        payments.selectProvider(payFast.providerKey());
 
         Map<String, PricingStrategy> policies = new LinkedHashMap<>();
         policies.put("STANDARD", new StandardPricingStrategy());

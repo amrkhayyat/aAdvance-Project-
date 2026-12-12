@@ -17,7 +17,7 @@ public class PaymentService {
 
     public PaymentService(PaymentGateway activeGateway) {
         this.activeGateway = Objects.requireNonNull(activeGateway, "Payment gateway cannot be null.");
-        providers.put(keyFor(activeGateway), activeGateway);
+        providers.put(activeGateway.providerKey(), activeGateway);
     }
 
     public synchronized void registerProvider(String key, PaymentGateway gateway) {
@@ -34,7 +34,7 @@ public class PaymentService {
 
     public synchronized void setPaymentGateway(PaymentGateway gateway) {
         activeGateway = Objects.requireNonNull(gateway, "Payment gateway cannot be null.");
-        providers.put(keyFor(gateway), gateway);
+        providers.put(gateway.providerKey(), gateway);
     }
 
     public PaymentResult processPayment(Money amount) {
@@ -79,11 +79,6 @@ public class PaymentService {
     }
 
     private String keyFor(PaymentGateway gateway) {
-        for (Map.Entry<String, PaymentGateway> entry : providers.entrySet()) {
-            if (entry.getValue() == gateway) return entry.getKey();
-        }
-        if (gateway instanceof PayFastAdapter) return PayFastAdapter.KEY;
-        if (gateway instanceof GlobalPayAdapter) return GlobalPayAdapter.KEY;
-        return gateway.getClass().getSimpleName().toUpperCase(java.util.Locale.ROOT);
+        return Objects.requireNonNull(gateway, "Payment gateway cannot be null.").providerKey();
     }
 }

@@ -12,8 +12,6 @@ import java.util.UUID;
 
 public class GlobalPayAdapter implements PaymentGateway {
 
-    public static final String KEY = "GLOBALPAY";
-
     private static final BigDecimal MAX_PAYMENT =
             new BigDecimal("3000.00");
 
@@ -23,6 +21,11 @@ public class GlobalPayAdapter implements PaymentGateway {
     public GlobalPayAdapter(GlobalPayGateway gateway, String apiToken) {
         this.gateway = Objects.requireNonNull(gateway);
         this.apiToken = Objects.requireNonNull(apiToken);
+    }
+
+    @Override
+    public String providerKey() {
+        return "GLOBALPAY";
     }
 
     @Override

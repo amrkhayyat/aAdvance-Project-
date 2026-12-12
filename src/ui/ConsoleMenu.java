@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Scanner;
 import java.util.function.Supplier;
 
@@ -54,18 +55,18 @@ public final class ConsoleMenu {
                        PaymentService payments, CommandHistory history, AcceptanceScenarioRunner scenarios,
                        Map<String, PricingStrategy> policies, Supplier<List<String>> auditEntries,
                        Scanner input, PrintStream output) {
-        this.bookingService = bookingService;
-        this.housekeeping = housekeeping;
-        this.reports = reports;
-        this.exporter = exporter;
-        this.pricing = pricing;
-        this.payments = payments;
-        this.history = history;
-        this.scenarios = scenarios;
+        this.bookingService = Objects.requireNonNull(bookingService, "Booking service is required.");
+        this.housekeeping = Objects.requireNonNull(housekeeping, "Housekeeping service is required.");
+        this.reports = Objects.requireNonNull(reports, "Report service is required.");
+        this.exporter = Objects.requireNonNull(exporter, "Report exporter is required.");
+        this.pricing = Objects.requireNonNull(pricing, "Pricing service is required.");
+        this.payments = Objects.requireNonNull(payments, "Payment service is required.");
+        this.history = Objects.requireNonNull(history, "Command history is required.");
+        this.scenarios = Objects.requireNonNull(scenarios, "Acceptance scenario runner is required.");
         this.policies = Map.copyOf(policies);
-        this.auditEntries = auditEntries;
-        this.input = input;
-        this.output = output;
+        this.auditEntries = Objects.requireNonNull(auditEntries, "Audit entry provider is required.");
+        this.input = Objects.requireNonNull(input, "Console input is required.");
+        this.output = Objects.requireNonNull(output, "Console output is required.");
     }
 
     public void run() {
@@ -74,18 +75,13 @@ public final class ConsoleMenu {
                 output.println("\nHotelHub\n1. Receptionist\n2. Housekeeping\n3. Manager"
                     + "\n4. Run acceptance scenarios\n0. Exit");
                 String choice = ask("Choice");
-                if (choice.equals("0")) {
-                    return;
-                }
-                execute(() -> {
-                    switch (choice) {
-                        case "1" -> receptionistMenu();
-                        case "2" -> housekeepingMenu();
-                        case "3" -> managerMenu();
-                        case "4" -> scenarios.runAll();
-                        default -> output.println("Unknown menu option.");
-                    }
-                });
+                if (choice.equals("0")) return;
+                dispatch(Map.of(
+                    "1", this::receptionistMenu,
+                    "2", this::housekeepingMenu,
+                    "3", this::managerMenu,
+                    "4", scenarios::runAll
+                ), choice);
             }
         } catch (NoSuchElementException exception) {
             output.println("End of input.");
@@ -95,27 +91,23 @@ public final class ConsoleMenu {
     private void receptionistMenu() {
         while (true) {
             output.println("\nReceptionist\n1. List rooms\n2. List bookings\n3. Create booking"
-                + "\n4. Pay\n5. Check in\n6. Check out\n7. Cancel\n8. Mark no-show"
+                + "\n4. Pay\n5. Check in\n6. Check out\n7. Cancel booking / refund\n8. Mark no-show"
                 + "\n9. Undo\n10. Redo\n0. Back");
             String choice = ask("Choice");
-            if (choice.equals("0")) {
-                return;
-            }
-            execute(() -> {
-                switch (choice) {
-                    case "1" -> listRooms();
-                    case "2" -> listBookings();
-                    case "3" -> createBooking();
-                    case "4" -> bookingService.pay(number("Booking ID"));
-                    case "5" -> history.execute(new CheckInCommand(bookingService, String.valueOf(number("Booking ID"))));
-                    case "6" -> history.execute(new CheckOutCommand(bookingService, String.valueOf(number("Booking ID"))));
-                    case "7" -> history.execute(new CancelBookingCommand(bookingService, String.valueOf(number("Booking ID"))));
-                    case "8" -> bookingService.markNoShow(number("Booking ID"));
-                    case "9" -> history.undo();
-                    case "10" -> history.redo();
-                    default -> output.println("Unknown menu option.");
-                }
-            });
+            if (choice.equals("0")) return;
+            Map<String, Runnable> actions = Map.ofEntries(
+                Map.entry("1", this::listRooms),
+                Map.entry("2", this::listBookings),
+                Map.entry("3", this::createBooking),
+                Map.entry("4", () -> bookingService.pay(number("Booking ID"))),
+                Map.entry("5", () -> history.execute(new CheckInCommand(bookingService, String.valueOf(number("Booking ID"))))),
+                Map.entry("6", () -> history.execute(new CheckOutCommand(bookingService, String.valueOf(number("Booking ID"))))),
+                Map.entry("7", () -> history.execute(new CancelBookingCommand(bookingService, String.valueOf(number("Booking ID"))))),
+                Map.entry("8", () -> bookingService.markNoShow(number("Booking ID"))),
+                Map.entry("9", history::undo),
+                Map.entry("10", history::redo)
+            );
+            execute(() -> dispatch(actions, choice));
         }
     }
 
@@ -123,23 +115,19 @@ public final class ConsoleMenu {
         while (true) {
             output.println("\nHousekeeping\n1. Open tasks\n2. Start task\n3. Complete task\n0. Back");
             String choice = ask("Choice");
-            if (choice.equals("0")) {
-                return;
-            }
-            execute(() -> {
-                switch (choice) {
-                    case "1" -> listTasks();
-                    case "2" -> {
-                        housekeeping.startTask(number("Task ID"), ask("Staff ID"));
-                        output.println("Cleaning started.");
-                    }
-                    case "3" -> {
-                        housekeeping.completeTask(number("Task ID"), ask("Staff ID"));
-                        output.println("Task completed and room is available.");
-                    }
-                    default -> output.println("Unknown menu option.");
+            if (choice.equals("0")) return;
+            Map<String, Runnable> actions = Map.of(
+                "1", this::listTasks,
+                "2", () -> {
+                    housekeeping.startTask(number("Task ID"), ask("Staff ID"));
+                    output.println("Cleaning started.");
+                },
+                "3", () -> {
+                    housekeeping.completeTask(number("Task ID"), ask("Staff ID"));
+                    output.println("Task completed and room is available.");
                 }
-            });
+            );
+            execute(() -> dispatch(actions, choice));
         }
     }
 
@@ -148,23 +136,28 @@ public final class ConsoleMenu {
             output.println("\nManager\n1. Select pricing\n2. Select payment provider"
                 + "\n3. Show monthly report\n4. Export monthly report\n5. Audit log\n0. Back");
             String choice = ask("Choice");
-            if (choice.equals("0")) {
-                return;
-            }
-            execute(() -> {
-                switch (choice) {
-                    case "1" -> selectPricing();
-                    case "2" -> {
-                        payments.selectProvider(ask("Provider (PAYFAST/GLOBALPAY)"));
-                        output.println("Payment provider changed.");
-                    }
-                    case "3" -> output.print(exporter.format(monthlyReport()));
-                    case "4" -> exportReport();
-                    case "5" -> auditEntries.get().forEach(output::println);
-                    default -> output.println("Unknown menu option.");
-                }
-            });
+            if (choice.equals("0")) return;
+            Map<String, Runnable> actions = Map.of(
+                "1", this::selectPricing,
+                "2", () -> {
+                    payments.selectProvider(ask("Provider (PAYFAST/GLOBALPAY)"));
+                    output.println("Payment provider changed.");
+                },
+                "3", () -> output.print(exporter.format(monthlyReport())),
+                "4", this::exportReport,
+                "5", () -> auditEntries.get().forEach(output::println)
+            );
+            execute(() -> dispatch(actions, choice));
         }
+    }
+
+    private void dispatch(Map<String, Runnable> actions, String choice) {
+        Runnable action = actions.get(choice);
+        if (action == null) {
+            output.println("Unknown menu option.");
+            return;
+        }
+        action.run();
     }
 
     private void createBooking() {

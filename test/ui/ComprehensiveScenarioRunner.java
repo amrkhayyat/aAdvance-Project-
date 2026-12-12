@@ -116,14 +116,14 @@ public final class ComprehensiveScenarioRunner {
         test("Y07 provider decline keeps booking pending", () -> {
             Main.Session s = Main.createSession(TODAY);
             Booking b = create(s, 301, TODAY, TODAY.plusDays(20));
-            s.payments().selectProvider(GlobalPayAdapter.KEY);
+            s.payments().selectProvider("GLOBALPAY");
             expect(PaymentDeclinedException.class, () -> s.bookings().pay(b.getId()));
             check(b.getState().label().equals("PENDING") && b.payment().isEmpty(), "Decline mutated booking.");
         });
         test("Y08 declined payment can retry with another provider", () -> {
             Main.Session s = Main.createSession(TODAY);
             Booking b = create(s, 301, TODAY, TODAY.plusDays(20));
-            s.payments().selectProvider(GlobalPayAdapter.KEY);
+            s.payments().selectProvider("GLOBALPAY");
             expect(PaymentDeclinedException.class, () -> s.bookings().pay(b.getId()));
             s.payments().selectProvider("PAYFAST");
             s.bookings().pay(b.getId());

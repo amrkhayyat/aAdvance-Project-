@@ -11,8 +11,6 @@ import java.util.UUID;
 
 public class PayFastAdapter implements PaymentGateway {
 
-    public static final String KEY = "PAYFAST";
-
     private static final BigDecimal MAX_PAYMENT =
             new BigDecimal("5000.00");
 
@@ -22,6 +20,11 @@ public class PayFastAdapter implements PaymentGateway {
     public PayFastAdapter(PayFastClient client, String merchantKey) {
         this.client = Objects.requireNonNull(client);
         this.merchantKey = Objects.requireNonNull(merchantKey);
+    }
+
+    @Override
+    public String providerKey() {
+        return "PAYFAST";
     }
 
     @Override

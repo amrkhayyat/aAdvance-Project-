@@ -23,6 +23,7 @@ import payment.PayFastAdapter;
 import java.io.PrintStream;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -36,8 +37,8 @@ public final class AcceptanceScenarioRunner {
     private int total;
 
     public AcceptanceScenarioRunner(Function<LocalDate, Main.Session> sessions, PrintStream output) {
-        this.sessions = sessions;
-        this.output = output;
+        this.sessions = Objects.requireNonNull(sessions, "Session factory is required.");
+        this.output = Objects.requireNonNull(output, "Scenario output is required.");
     }
 
     public void runAll() {
@@ -93,7 +94,7 @@ public final class AcceptanceScenarioRunner {
             Main.Session session = sessions.apply(MARCH_10);
             Booking booking = longSuite(session);
             declineWithGlobalPay(session, booking);
-            session.payments().selectProvider(PayFastAdapter.KEY);
+            session.payments().selectProvider("PAYFAST");
             session.bookings().pay(booking.getId());
             return status(booking) + " via " + booking.payment().orElseThrow().providerKey();
         });
@@ -269,7 +270,7 @@ public final class AcceptanceScenarioRunner {
     }
 
     private void declineWithGlobalPay(Main.Session session, Booking booking) {
-        session.payments().selectProvider(GlobalPayAdapter.KEY);
+        session.payments().selectProvider("GLOBALPAY");
         PaymentDeclinedException error = rejected(PaymentDeclinedException.class,
             () -> session.bookings().pay(booking.getId()));
         require(error.getMessage().contains("over the transaction limit"), error.getMessage());
@@ -281,7 +282,7 @@ public final class AcceptanceScenarioRunner {
         Main.Session session = sessions.apply(day);
         Booking booking = single(session, null);
         session.bookings().pay(booking.getId());
-        session.payments().selectProvider(GlobalPayAdapter.KEY);
+        session.payments().selectProvider("GLOBALPAY");
         session.bookings().cancel(booking.getId());
         return refunded(session, booking);
     }

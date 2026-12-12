@@ -73,7 +73,8 @@ public final class Money {
     @Override
     public boolean equals(Object other) {
         if (this == other) return true;
-        if (!(other instanceof Money money)) return false;
+        if (other == null || other.getClass() != Money.class) return false;
+        Money money = (Money) other;
         return currency.equals(money.currency) && amount.compareTo(money.amount) == 0;
     }
 
